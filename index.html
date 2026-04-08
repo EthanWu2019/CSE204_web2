@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start Page</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="video-background">
+        <iframe 
+            src="https://www.youtube.com/embed/OO2kPK5-qno?autoplay=1&mute=1&loop=1&playlist=OO2kPK5-qno&controls=0&showinfo=0&disablekb=1" 
+            frameborder="0" 
+            allow="autoplay; encrypted-media" 
+            allowfullscreen>
+        </iframe>
+    </div>
+
+    <div class="checklist-wrapper">
+        <button id="checklist-toggle" class="glass-btn hover-trigger">Requirements Checklist</button>
+        <div id="checklist-content" class="glass-panel hidden">
+            <h3>Website #2 Requirements</h3>
+            <ul>
+                <li><strong>Implementation (60 pts)</strong>
+                    <ul>
+                        <li>Clean, valid HTML/CSS/JS</li>
+                        <li>Integrates at least one data API</li>
+                        <li>Integrates at least one browser API</li>
+                        <li>Handles API failures and permission denials gracefully</li>
+                        <li>Integrates at least three APIs in total</li>
+                    </ul>
+                </li>
+                <li><strong>Subjective (40 pts)</strong>
+                    <ul>
+                        <li>Coherent Concept & Originality</li>
+                        <li>Usability & Intuitive Interactions</li>
+                        <li>Visual Design & Polish</li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="header-widget">
+            <h1 id="time">00:00</h1>
+            <p id="date">Loading date...</p>
+        </div>
+
+        <div class="glass-panel search-widget">
+            <form id="search-form">
+                <div class="search-input-wrapper">
+                    <input type="text" id="search-input" placeholder="Search Google..." autocomplete="off">
+                    <div id="search-dropdown" class="glass-panel hidden"></div>
+                </div>
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        <div class="glass-panel bookmarks-widget">
+            <div id="bookmarks-container"></div>
+            <button id="add-bookmark-btn" class="glass-btn">+ Add Shortcut</button>
+        </div>
+
+        <div class="widgets-container">
+            
+            <div class="glass-panel widget" id="weather-widget">
+                <div class="widget-header">
+                    <h3>Weather</h3>
+                    <div class="weather-search">
+                        <input type="text" id="city-input" placeholder="Enter city...">
+                        <button id="city-search-btn" class="glass-btn">Find</button>
+                    </div>
+                </div>
+                <div id="weather-current">
+                    <p id="weather-status">Locating...</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="weather-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="side-widgets">
+                <div class="glass-panel widget" id="market-widget">
+                    <h3>S&P 500 (SPY ETF)</h3>
+                    <div id="market-data">Loading market data...</div>
+                </div>
+
+                <div class="glass-panel widget" id="exchange-widget">
+                    <h3>Exchange Rates (USD)</h3>
+                    <div id="exchange-data">Loading rates...</div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
