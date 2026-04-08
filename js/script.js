@@ -205,20 +205,6 @@ bmSaveBtn.addEventListener('click', () => {
 renderBookmarks();
 
 
-const stickyNote = document.getElementById('sticky-note-text');
-const clearNoteBtn = document.getElementById('clear-note');
-stickyNote.value = localStorage.getItem('stickyNoteText') || '';
-
-stickyNote.addEventListener('input', () => {
-    localStorage.setItem('stickyNoteText', stickyNote.value);
-});
-
-clearNoteBtn.addEventListener('click', () => {
-    stickyNote.value = '';
-    localStorage.removeItem('stickyNoteText');
-});
-
-
 let weatherChartInstance = null;
 const cityInput = document.getElementById('city-input');
 const cityDropdown = document.getElementById('city-dropdown');
@@ -325,6 +311,76 @@ if (navigator.geolocation) {
 }
 
 
+async function fetchVisitorInfo() {
+    const visitorData = document.getElementById('visitor-data');
+    visitorData.innerHTML = 'Gathering data...';
+    
+    const ua = navigator.userAgent;
+    let browser = "Unknown";
+    if (ua.includes("Firefox")) browser = "Firefox";
+    else if (ua.includes("Chrome")) browser = "Chrome";
+    else if (ua.includes("Safari")) browser = "Safari";
+    else if (ua.includes("Edge")) browser = "Edge";
+    
+    let os = "Unknown";
+    if (ua.includes("Win")) os = "Windows";
+    else if (ua.includes("Mac")) os = "MacOS";
+    else if (ua.includes("Linux")) os = "Linux";
+    else if (ua.includes("Android")) os = "Android";
+    else if (ua.includes("like Mac")) os = "iOS";
+
+    const screenRes = window.screen.width + "x" + window.screen.height;
+    const lang = navigator.language;
+
+    try {
+        const res = await fetch('https://ipapi.co/json/');
+        const data = await res.json();
+        
+        visitorData.innerHTML = `
+            <div style="font-size: 0.85rem; line-height: 1.4;">
+                <div>IP: ${data.ip}</div>
+                <div>Loc: ${data.city}, ${data.region}, ${data.country_name}</div>
+                <div>ISP: ${data.org}</div>
+                <div style="margin-top: 5px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 5px;">
+                    <div>OS: ${os}</div>
+                    <div>Browser: ${browser}</div>
+                    <div>Screen: ${screenRes}</div>
+                    <div>Lang: ${lang}</div>
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        visitorData.innerHTML = `
+            <div style="font-size: 0.85rem; line-height: 1.4;">
+                <div>IP/Loc: Blocked or Error</div>
+                <div style="margin-top: 5px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 5px;">
+                    <div>OS: ${os}</div>
+                    <div>Browser: ${browser}</div>
+                    <div>Screen: ${screenRes}</div>
+                    <div>Lang: ${lang}</div>
+                </div>
+            </div>
+        `;
+    }
+}
+document.getElementById('refresh-visitor').addEventListener('click', fetchVisitorInfo);
+fetchVisitorInfo();
+
+
+const stickyNote = document.getElementById('sticky-note-text');
+const clearNoteBtn = document.getElementById('clear-note');
+stickyNote.value = localStorage.getItem('stickyNoteText') || '';
+
+stickyNote.addEventListener('input', () => {
+    localStorage.setItem('stickyNoteText', stickyNote.value);
+});
+
+clearNoteBtn.addEventListener('click', () => {
+    stickyNote.value = '';
+    localStorage.removeItem('stickyNoteText');
+});
+
+
 async function fetchExchangeRate() {
     try {
         const res = await fetch('https://open.er-api.com/v6/latest/USD');
@@ -343,7 +399,7 @@ function updateBattery() {
     if (navigator.getBattery) {
         navigator.getBattery().then(battery => {
             const level = Math.round(battery.level * 100);
-            const status = battery.charging ? "Charging ⚡" : "Discharging";
+            const status = battery.charging ? "Charging" : "Discharging";
             document.getElementById('battery-data').innerHTML = `
                 <div style="font-size: 1.5rem; font-weight: bold; margin-bottom: 5px;">${level}%</div>
                 <div>Status: ${status}</div>
@@ -443,7 +499,7 @@ function fetchTrivia() {
             document.getElementById('trivia-data').innerHTML = `
                 <p style="font-size: 0.95rem; margin-bottom: 10px;">${q.question}</p>
                 <button id="show-trivia-ans" class="glass-btn small-btn">Show Answer</button>
-                <p id="trivia-ans-text" class="hidden" style="font-weight: bold; margin-top: 10px; color: #a8ffb2;">${q.correct_answer}</p>
+                <p id="trivia-ans-text" class="hidden" style="margin-top: 10px; color: #a8ffb2;">${q.correct_answer}</p>
             `;
             document.getElementById('show-trivia-ans').addEventListener('click', (e) => {
                 e.target.classList.add('hidden');
@@ -476,7 +532,7 @@ function fetchPokemon() {
             const name = data.name.charAt(0).toUpperCase() + data.name.slice(1);
             document.getElementById('pokemon-data').innerHTML = `
                 <img src="${data.sprites.front_default}" alt="${name}" style="width: 120px; height: 120px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));">
-                <div style="font-weight: bold; font-size: 1.1rem; margin-top: -10px;">${name}</div>
+                <div style="font-size: 1.1rem; margin-top: -10px;">${name}</div>
             `;
         }).catch(() => document.getElementById('pokemon-data').innerHTML = 'Error');
 }
@@ -493,7 +549,7 @@ document.getElementById('yesno-btn').addEventListener('click', async () => {
         const data = await res.json();
         const answerText = data.answer.toUpperCase();
         document.getElementById('yesno-data').innerHTML = `
-            <div style="font-size: 1.5rem; font-weight: bold; margin-bottom: 5px;">${answerText}</div>
+            <div style="font-size: 1.5rem; margin-bottom: 5px;">${answerText}</div>
             <img src="${data.image}" alt="${data.answer}">
         `;
     } catch (err) {

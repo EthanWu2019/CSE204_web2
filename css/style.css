@@ -144,10 +144,12 @@ body.no-scroll {
 #spotify-iframe {
     width: 450px;
     max-width: 90vw;
-    height: 250px;
+    height: 352px;
+    border: none;
     border-radius: 16px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.5);
     display: block;
+    background: transparent;
 }
 
 .main-container {
