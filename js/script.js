@@ -1,13 +1,19 @@
-// --- 1. Checklist Toggle Logic ---
 const checklistBtn = document.getElementById('checklist-toggle');
 const checklistContent = document.getElementById('checklist-content');
 
-checklistBtn.addEventListener('click', () => {
+checklistBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     checklistContent.classList.toggle('hidden');
     checklistBtn.classList.toggle('active');
 });
 
-// --- 2. Clock & Date ---
+document.addEventListener('click', (e) => {
+    if (!checklistContent.contains(e.target) && e.target !== checklistBtn) {
+        checklistContent.classList.add('hidden');
+        checklistBtn.classList.remove('active');
+    }
+});
+
 function updateTime() {
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, '0');
@@ -20,7 +26,6 @@ function updateTime() {
 setInterval(updateTime, 1000);
 updateTime();
 
-// --- 3. Google Search & Custom History Dropdown (Browser API: localStorage) ---
 const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const searchDropdown = document.getElementById('search-dropdown');
@@ -52,8 +57,7 @@ searchInput.addEventListener('focus', () => {
 });
 
 searchInput.addEventListener('blur', () => {
-    // Delay hiding so mousedown on dropdown items can fire first
-    setTimeout(() => searchDropdown.classList.add('hidden'), 150);
+    setTimeout(() => searchDropdown.classList.add('hidden'), 200);
 });
 
 searchForm.addEventListener('submit', (e) => {
@@ -61,19 +65,19 @@ searchForm.addEventListener('submit', (e) => {
     const query = searchInput.value.trim();
     if (query) {
         let history = JSON.parse(localStorage.getItem('searchHistory')) || [];
-        // Remove duplicate if exists, then add to top
         history = history.filter(item => item !== query);
         history.unshift(query);
         if (history.length > 5) history.pop();
         localStorage.setItem('searchHistory', JSON.stringify(history));
-        
         window.location.href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
     }
 });
 
-// --- 4. Bookmarks (Browser API: localStorage) ---
 const bookmarksContainer = document.getElementById('bookmarks-container');
 const addBookmarkBtn = document.getElementById('add-bookmark-btn');
+const bookmarkForm = document.getElementById('bookmark-form');
+const bmSaveBtn = document.getElementById('bm-save-btn');
+const bmCancelBtn = document.getElementById('bm-cancel-btn');
 
 function renderBookmarks() {
     const defaultBookmarks = [
@@ -83,38 +87,67 @@ function renderBookmarks() {
     const bookmarks = JSON.parse(localStorage.getItem('bookmarks')) || defaultBookmarks;
     
     bookmarksContainer.innerHTML = '';
-    bookmarks.forEach(bm => {
-        const a = document.createElement('a');
-        a.href = bm.url;
-        a.className = 'glass-btn';
-        a.innerText = bm.name;
-        bookmarksContainer.appendChild(a);
+    bookmarks.forEach((bm, index) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bookmark-item';
+        wrapper.innerHTML = `
+            <a href="${bm.url}" class="glass-btn">${bm.name}</a>
+            <button class="delete-bm-btn" data-index="${index}">×</button>
+        `;
+        bookmarksContainer.appendChild(wrapper);
+    });
+
+    document.querySelectorAll('.delete-bm-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const idx = e.target.getAttribute('data-index');
+            bookmarks.splice(idx, 1);
+            localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+            renderBookmarks();
+        });
     });
 }
 
 addBookmarkBtn.addEventListener('click', () => {
-    const name = prompt('Enter website name:');
-    const url = prompt('Enter URL (include https://):');
+    bookmarkForm.classList.remove('hidden');
+    addBookmarkBtn.classList.add('hidden');
+});
+
+bmCancelBtn.addEventListener('click', () => {
+    bookmarkForm.classList.add('hidden');
+    addBookmarkBtn.classList.remove('hidden');
+});
+
+bmSaveBtn.addEventListener('click', () => {
+    const name = document.getElementById('bm-name-input').value.trim();
+    let url = document.getElementById('bm-url-input').value.trim();
+    
     if (name && url) {
+        if (!url.startsWith('http')) url = 'https://' + url;
         const bookmarks = JSON.parse(localStorage.getItem('bookmarks')) || [];
         bookmarks.push({ name, url });
         localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+        
+        document.getElementById('bm-name-input').value = '';
+        document.getElementById('bm-url-input').value = '';
+        bookmarkForm.classList.add('hidden');
+        addBookmarkBtn.classList.remove('hidden');
         renderBookmarks();
     }
 });
 renderBookmarks();
 
-// --- 5. Advanced Weather Module (Browser API: Geolocation + Data API: Open-Meteo + Chart.js) ---
 let weatherChartInstance = null;
+const cityInput = document.getElementById('city-input');
+const cityDropdown = document.getElementById('city-dropdown');
+let cityDebounce;
 
-async function fetchWeatherByCoords(lat, lon, locationName = "Current Location") {
+async function fetchWeatherByCoords(lat, lon, locationName) {
     try {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
         const res = await fetch(url);
         if (!res.ok) throw new Error("API Error");
         const data = await res.json();
         
-        // Update Current Stats
         const current = data.current;
         document.getElementById('weather-current').innerHTML = `
             <div><strong>${locationName}</strong></div>
@@ -123,48 +156,18 @@ async function fetchWeatherByCoords(lat, lon, locationName = "Current Location")
             <div>Wind: ${current.wind_speed_10m} km/h</div>
         `;
 
-        // Update Chart (Next 5 Days)
         const daily = data.daily;
-        const labels = daily.time.slice(0, 5).map(dateStr => {
-            const d = new Date(dateStr);
-            return `${d.getMonth()+1}/${d.getDate()}`;
-        });
-        const maxTemps = daily.temperature_2m_max.slice(0, 5);
-        const minTemps = daily.temperature_2m_min.slice(0, 5);
-
-        renderWeatherChart(labels, maxTemps, minTemps);
-    } catch (error) {
-        document.getElementById('weather-current').innerHTML = `<span style="color: #ffcccc;">Error fetching weather data.</span>`;
-    }
-}
-
-async function searchCityWeather(city) {
-    try {
-        document.getElementById('weather-current').innerHTML = 'Searching...';
-        // Geocoding API to get coordinates
-        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
-        const geoData = await geoRes.json();
+        const labels = daily.time.slice(0, 5).map(dStr => new Date(dStr).getDate() + '/' + (new Date(dStr).getMonth()+1));
         
-        if (!geoData.results || geoData.results.length === 0) {
-            document.getElementById('weather-current').innerHTML = `<span style="color: #ffcccc;">City not found.</span>`;
-            return;
-        }
-        
-        const target = geoData.results[0];
-        fetchWeatherByCoords(target.latitude, target.longitude, `${target.name}, ${target.country_code}`);
+        renderWeatherChart(labels, daily.temperature_2m_max.slice(0, 5), daily.temperature_2m_min.slice(0, 5));
     } catch (error) {
-        document.getElementById('weather-current').innerHTML = `<span style="color: #ffcccc;">Search failed.</span>`;
+        document.getElementById('weather-current').innerHTML = `<span style="color:#ffcccc;">Error fetching weather.</span>`;
     }
 }
 
 function renderWeatherChart(labels, maxTemps, minTemps) {
     const ctx = document.getElementById('weather-chart').getContext('2d');
-    
-    // Destroy previous chart instance if exists
-    if (weatherChartInstance) {
-        weatherChartInstance.destroy();
-    }
-
+    if (weatherChartInstance) weatherChartInstance.destroy();
     Chart.defaults.color = 'rgba(255, 255, 255, 0.8)';
     
     weatherChartInstance = new Chart(ctx, {
@@ -172,100 +175,148 @@ function renderWeatherChart(labels, maxTemps, minTemps) {
         data: {
             labels: labels,
             datasets: [
-                {
-                    label: 'Max °C',
-                    data: maxTemps,
-                    borderColor: 'rgba(255, 99, 132, 1)',
-                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
-                    tension: 0.3,
-                    fill: true
-                },
-                {
-                    label: 'Min °C',
-                    data: minTemps,
-                    borderColor: 'rgba(54, 162, 235, 1)',
-                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                    tension: 0.3,
-                    fill: true
-                }
+                { label: 'Max °C', data: maxTemps, borderColor: '#ff6384', backgroundColor: 'rgba(255,99,132,0.2)', tension: 0.3, fill: true },
+                { label: 'Min °C', data: minTemps, borderColor: '#36a2eb', backgroundColor: 'rgba(54,162,235,0.2)', tension: 0.3, fill: true }
             ]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false }
-            },
-            scales: {
-                x: { grid: { color: 'rgba(255, 255, 255, 0.1)' } },
-                y: { grid: { color: 'rgba(255, 255, 255, 0.1)' } }
-            }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
     });
 }
 
-// Geolocation Fallback Logic
+cityInput.addEventListener('input', (e) => {
+    clearTimeout(cityDebounce);
+    const query = e.target.value.trim();
+    if (query.length < 2) {
+        cityDropdown.classList.add('hidden');
+        return;
+    }
+    cityDebounce = setTimeout(async () => {
+        try {
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5`);
+            const data = await res.json();
+            cityDropdown.innerHTML = '';
+            
+            if (data.results) {
+                data.results.forEach(city => {
+                    const div = document.createElement('div');
+                    div.className = 'dropdown-item';
+                    div.innerText = `${city.name}, ${city.admin1 || ''} ${city.country_code}`;
+                    div.addEventListener('mousedown', () => {
+                        cityInput.value = '';
+                        cityDropdown.classList.add('hidden');
+                        fetchWeatherByCoords(city.latitude, city.longitude, city.name);
+                    });
+                    cityDropdown.appendChild(div);
+                });
+                cityDropdown.classList.remove('hidden');
+            }
+        } catch(err) { console.error(err); }
+    }, 400);
+});
+
+cityInput.addEventListener('blur', () => {
+    setTimeout(() => cityDropdown.classList.add('hidden'), 200);
+});
+
 if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
-        (position) => fetchWeatherByCoords(position.coords.latitude, position.coords.longitude),
-        (error) => {
-            // Fallback to St. Louis if permission denied
-            fetchWeatherByCoords(38.627, -90.199, "St. Louis (Default)");
-        }
+        pos => fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude, "Current Location"),
+        err => fetchWeatherByCoords(38.627, -90.199, "St. Louis (Default)")
     );
 } else {
     fetchWeatherByCoords(38.627, -90.199, "St. Louis (Default)");
 }
 
-// City Search Event Listener
-document.getElementById('city-search-btn').addEventListener('click', () => {
-    const city = document.getElementById('city-input').value.trim();
-    if (city) searchCityWeather(city);
-});
-
-// --- 6. Market Data (Data API: Finnhub Real S&P 500 ETF Data) ---
-async function fetchMarketData() {
-    try {
-        // Using SPY (S&P 500 ETF) via public free key for Finnhub
-        const res = await fetch('https://finnhub.io/api/v1/quote?symbol=SPY&token=cbr2r2aad3i97ea6uqeg');
-        if (!res.ok) throw new Error("API Limit");
-        const data = await res.json();
-        
-        // c = Current price, d = Change, dp = Percent change
-        const currentPrice = data.c.toFixed(2);
-        const change = data.d.toFixed(2);
-        const percentChange = data.dp.toFixed(2);
-        
-        const color = change >= 0 ? '#4caf50' : '#ff5252';
-        const sign = change > 0 ? '+' : '';
-        
-        document.getElementById('market-data').innerHTML = `
-            <div style="font-size: 2rem; font-weight: bold; margin-bottom: 5px;">$${currentPrice}</div>
-            <div style="color: ${color}; font-size: 1.1rem;">
-                ${sign}${change} (${sign}${percentChange}%)
-            </div>
-            <div style="font-size: 0.8rem; opacity: 0.7; margin-top: 5px;">Real-time SPY Tracker</div>
-        `;
-    } catch (error) {
-        document.getElementById('market-data').innerHTML = `<span style="color: #ffcccc;">Could not load market data.</span>`;
-    }
-}
-fetchMarketData();
-
-// --- 7. Exchange Rates (Data API: Frankfurter) ---
 async function fetchExchangeRate() {
     try {
-        const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=CNY,EUR,GBP');
-        if (!res.ok) throw new Error("API Error");
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
         const data = await res.json();
-        
         document.getElementById('exchange-data').innerHTML = `
-            <div style="margin-bottom: 5px;">1 USD = ${data.rates.CNY} <strong>CNY</strong></div>
-            <div style="margin-bottom: 5px;">1 USD = ${data.rates.EUR} <strong>EUR</strong></div>
-            <div style="margin-bottom: 5px;">1 USD = ${data.rates.GBP} <strong>GBP</strong></div>
+            <div style="margin-bottom: 5px;">1 USD = ${data.rates.CNY.toFixed(2)} <strong>CNY</strong></div>
+            <div style="margin-bottom: 5px;">1 USD = ${data.rates.EUR.toFixed(2)} <strong>EUR</strong></div>
+            <div style="margin-bottom: 5px;">1 USD = ${data.rates.GBP.toFixed(2)} <strong>GBP</strong></div>
         `;
     } catch (error) {
-        document.getElementById('exchange-data').innerHTML = `<span style="color: #ffcccc;">Could not load exchange rates.</span>`;
+        document.getElementById('exchange-data').innerHTML = `<span style="color:#ffcccc;">Exchange rates failed.</span>`;
     }
 }
 fetchExchangeRate();
+
+fetch('https://cse2004.com/api/quotes/random')
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('quote-data').innerHTML = `
+            <p style="font-style: italic; margin-bottom: 10px;">"${data.text}"</p>
+            <p style="text-align: right; font-weight: bold;">- ${data.author}</p>
+        `;
+    }).catch(() => document.getElementById('quote-data').innerHTML = 'Error');
+
+fetch('https://dog.ceo/api/breeds/image/random')
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('dog-data').innerHTML = `<img src="${data.message}" alt="Random Dog">`;
+    }).catch(() => document.getElementById('dog-data').innerHTML = 'Error');
+
+fetch('https://catfact.ninja/fact')
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('cat-data').innerHTML = `<p>${data.fact}</p>`;
+    }).catch(() => document.getElementById('cat-data').innerHTML = 'Error');
+
+fetch('https://official-joke-api.appspot.com/random_joke')
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('joke-data').innerHTML = `
+            <p style="margin-bottom: 10px;"><strong>Q:</strong> ${data.setup}</p>
+            <p><strong>A:</strong> ${data.punchline}</p>
+        `;
+    }).catch(() => document.getElementById('joke-data').innerHTML = 'Error');
+
+document.getElementById('agify-btn').addEventListener('click', async () => {
+    const name = document.getElementById('agify-input').value.trim();
+    if (!name) return;
+    document.getElementById('agify-data').innerText = 'Guessing...';
+    try {
+        const res = await fetch(`https://api.agify.io?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        document.getElementById('agify-data').innerHTML = `People named <strong>${data.name}</strong> are typically around <strong>${data.age}</strong> years old.`;
+    } catch (err) {
+        document.getElementById('agify-data').innerText = 'Error';
+    }
+});
+
+async function fetchISS() {
+    try {
+        const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+        const data = await res.json();
+        document.getElementById('iss-data').innerHTML = `
+            <p><strong>Latitude:</strong> ${data.latitude.toFixed(4)}</p>
+            <p><strong>Longitude:</strong> ${data.longitude.toFixed(4)}</p>
+            <p><strong>Velocity:</strong> ${Math.round(data.velocity)} km/h</p>
+            <p><strong>Altitude:</strong> ${Math.round(data.altitude)} km</p>
+        `;
+    } catch (err) {
+        document.getElementById('iss-data').innerText = 'Error tracking ISS';
+    }
+}
+fetchISS();
+setInterval(fetchISS, 10000);
+
+fetch('https://api.adviceslip.com/advice')
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('advice-data').innerHTML = `<p style="font-style: italic;">"${data.slip.advice}"</p>`;
+    }).catch(() => document.getElementById('advice-data').innerHTML = 'Error');
+
+document.getElementById('wolfram-btn').addEventListener('click', async () => {
+    const query = document.getElementById('wolfram-input').value.trim();
+    if (!query) return;
+    document.getElementById('wolfram-data').innerText = 'Calculating...';
+    try {
+        const res = await fetch(`https://cse2004.com/api/wolfram?i=${encodeURIComponent(query)}`);
+        const text = await res.text();
+        document.getElementById('wolfram-data').innerText = text || "No explicit answer found.";
+    } catch (err) {
+        document.getElementById('wolfram-data').innerText = 'Error contacting Wolfram.';
+    }
+});
