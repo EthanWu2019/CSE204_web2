@@ -159,7 +159,7 @@ function renderBookmarks() {
         const wrapper = document.createElement('div');
         wrapper.className = 'bookmark-item';
         wrapper.innerHTML = `
-            <a href="${bm.url}" class="glass-btn small-btn">${bm.name}</a>
+            <a href="${bm.url}" class="glass-btn small-btn add-btn-glass">${bm.name}</a>
             <button class="delete-bm-btn" data-index="${index}">×</button>
         `;
         bookmarksContainer.appendChild(wrapper);
@@ -203,6 +203,21 @@ bmSaveBtn.addEventListener('click', () => {
     }
 });
 renderBookmarks();
+
+
+const stickyNote = document.getElementById('sticky-note-text');
+const clearNoteBtn = document.getElementById('clear-note');
+stickyNote.value = localStorage.getItem('stickyNoteText') || '';
+
+stickyNote.addEventListener('input', () => {
+    localStorage.setItem('stickyNoteText', stickyNote.value);
+});
+
+clearNoteBtn.addEventListener('click', () => {
+    stickyNote.value = '';
+    localStorage.removeItem('stickyNoteText');
+});
+
 
 let weatherChartInstance = null;
 const cityInput = document.getElementById('city-input');
@@ -309,6 +324,7 @@ if (navigator.geolocation) {
     fetchWeatherByCoords(38.627, -90.199, "St. Louis (Default)");
 }
 
+
 async function fetchExchangeRate() {
     try {
         const res = await fetch('https://open.er-api.com/v6/latest/USD');
@@ -321,6 +337,51 @@ async function fetchExchangeRate() {
     } catch (error) { document.getElementById('exchange-data').innerHTML = `Error`; }
 }
 fetchExchangeRate();
+
+
+function updateBattery() {
+    if (navigator.getBattery) {
+        navigator.getBattery().then(battery => {
+            const level = Math.round(battery.level * 100);
+            const status = battery.charging ? "Charging ⚡" : "Discharging";
+            document.getElementById('battery-data').innerHTML = `
+                <div style="font-size: 1.5rem; font-weight: bold; margin-bottom: 5px;">${level}%</div>
+                <div>Status: ${status}</div>
+            `;
+            battery.addEventListener('levelchange', updateBattery);
+            battery.addEventListener('chargingchange', updateBattery);
+        });
+    } else {
+        document.getElementById('battery-data').innerHTML = "Battery API not supported.";
+    }
+}
+document.getElementById('refresh-battery').addEventListener('click', updateBattery);
+updateBattery();
+
+
+document.getElementById('github-btn').addEventListener('click', async () => {
+    const user = document.getElementById('github-input').value.trim();
+    if (!user) return;
+    document.getElementById('github-data').innerHTML = 'Searching...';
+    try {
+        const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        document.getElementById('github-data').innerHTML = `
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <img src="${data.avatar_url}" style="width: 50px; height: 50px; border-radius: 50%;" alt="Avatar">
+                <div>
+                    <div style="font-weight: bold;">${data.name || data.login}</div>
+                    <div style="font-size: 0.85rem; opacity: 0.8;">Repos: ${data.public_repos}</div>
+                </div>
+            </div>
+            <div style="font-size: 0.85rem; margin-top: 10px; opacity: 0.9;">${data.bio || 'No bio available.'}</div>
+        `;
+    } catch (err) {
+        document.getElementById('github-data').innerHTML = 'User not found.';
+    }
+});
+
 
 function fetchQuote() {
     document.getElementById('quote-data').innerHTML = 'Loading...';
@@ -372,6 +433,28 @@ function fetchAdvice() {
 document.getElementById('refresh-advice').addEventListener('click', fetchAdvice);
 fetchAdvice();
 
+
+function fetchTrivia() {
+    document.getElementById('trivia-data').innerHTML = 'Loading...';
+    fetch('https://opentdb.com/api.php?amount=1')
+        .then(r => r.json())
+        .then(data => {
+            const q = data.results[0];
+            document.getElementById('trivia-data').innerHTML = `
+                <p style="font-size: 0.95rem; margin-bottom: 10px;">${q.question}</p>
+                <button id="show-trivia-ans" class="glass-btn small-btn">Show Answer</button>
+                <p id="trivia-ans-text" class="hidden" style="font-weight: bold; margin-top: 10px; color: #a8ffb2;">${q.correct_answer}</p>
+            `;
+            document.getElementById('show-trivia-ans').addEventListener('click', (e) => {
+                e.target.classList.add('hidden');
+                document.getElementById('trivia-ans-text').classList.remove('hidden');
+            });
+        }).catch(() => document.getElementById('trivia-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-trivia').addEventListener('click', fetchTrivia);
+fetchTrivia();
+
+
 function fetchDog() {
     document.getElementById('dog-data').innerHTML = 'Loading...';
     fetch('https://dog.ceo/api/breeds/image/random')
@@ -383,6 +466,42 @@ function fetchDog() {
 document.getElementById('refresh-dog').addEventListener('click', fetchDog);
 fetchDog();
 
+
+function fetchPokemon() {
+    document.getElementById('pokemon-data').innerHTML = 'Catching...';
+    const randomId = Math.floor(Math.random() * 1010) + 1;
+    fetch(`https://pokeapi.co/api/v2/pokemon/${randomId}`)
+        .then(r => r.json())
+        .then(data => {
+            const name = data.name.charAt(0).toUpperCase() + data.name.slice(1);
+            document.getElementById('pokemon-data').innerHTML = `
+                <img src="${data.sprites.front_default}" alt="${name}" style="width: 120px; height: 120px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));">
+                <div style="font-weight: bold; font-size: 1.1rem; margin-top: -10px;">${name}</div>
+            `;
+        }).catch(() => document.getElementById('pokemon-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-pokemon').addEventListener('click', fetchPokemon);
+fetchPokemon();
+
+
+document.getElementById('yesno-btn').addEventListener('click', async () => {
+    const q = document.getElementById('yesno-input').value.trim();
+    if (!q) return;
+    document.getElementById('yesno-data').innerHTML = 'Thinking...';
+    try {
+        const res = await fetch('https://yesno.wtf/api');
+        const data = await res.json();
+        const answerText = data.answer.toUpperCase();
+        document.getElementById('yesno-data').innerHTML = `
+            <div style="font-size: 1.5rem; font-weight: bold; margin-bottom: 5px;">${answerText}</div>
+            <img src="${data.image}" alt="${data.answer}">
+        `;
+    } catch (err) {
+        document.getElementById('yesno-data').innerText = 'Error';
+    }
+});
+
+
 document.getElementById('agify-btn').addEventListener('click', async () => {
     const name = document.getElementById('agify-input').value.trim();
     if (!name) return;
@@ -393,6 +512,7 @@ document.getElementById('agify-btn').addEventListener('click', async () => {
         document.getElementById('agify-data').innerHTML = `People named ${data.name} are typically around ${data.age} years old.`;
     } catch (err) { document.getElementById('agify-data').innerText = 'Error'; }
 });
+
 
 async function fetchISS() {
     try {
@@ -408,6 +528,7 @@ async function fetchISS() {
 }
 fetchISS();
 setInterval(fetchISS, 10000);
+
 
 document.getElementById('wolfram-btn').addEventListener('click', async () => {
     const query = document.getElementById('wolfram-input').value.trim();

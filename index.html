@@ -57,9 +57,7 @@
     <button id="btt-btn" class="glass-circle-btn fixed-bottom-right hidden">↑</button>
 
     <div id="spotify-overlay" class="overlay-glass hidden">
-        <div id="spotify-container">
-            <iframe data-testid="embed-iframe" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=generator" width="450" height="250" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-        </div>
+        <iframe id="spotify-iframe" data-testid="embed-iframe" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=generator" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
 
     <div class="main-container">
@@ -117,8 +115,24 @@
                 </div>
 
                 <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Sticky Note</h3>
+                        <button id="clear-note" class="refresh-btn">🗑</button>
+                    </div>
+                    <textarea id="sticky-note-text" placeholder="Type here, it auto-saves..."></textarea>
+                </div>
+
+                <div class="glass-panel widget">
                     <h3>Exchange Rates (USD)</h3>
                     <div id="exchange-data">Loading rates...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Battery Monitor</h3>
+                        <button id="refresh-battery" class="refresh-btn">↻</button>
+                    </div>
+                    <div id="battery-data">Detecting battery...</div>
                 </div>
 
                 <div class="glass-panel widget">
@@ -131,10 +145,32 @@
 
                 <div class="glass-panel widget">
                     <div class="widget-header">
+                        <h3>GitHub Profile</h3>
+                    </div>
+                    <div class="inline-tool">
+                        <input type="text" id="github-input" placeholder="Username...">
+                        <button id="github-btn" class="glass-btn small-btn">Find</button>
+                    </div>
+                    <div id="github-data" style="margin-top: 15px;">Waiting for search...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
                         <h3>Cat Fact</h3>
                         <button id="refresh-cat" class="refresh-btn">↻</button>
                     </div>
                     <div id="cat-data">Loading fact...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Yes/No Oracle</h3>
+                    </div>
+                    <div class="inline-tool">
+                        <input type="text" id="yesno-input" placeholder="Ask a yes/no question...">
+                        <button id="yesno-btn" class="glass-btn small-btn">Ask</button>
+                    </div>
+                    <div id="yesno-data" class="image-container" style="margin-top: 10px;"></div>
                 </div>
 
                 <div class="glass-panel widget">
@@ -155,10 +191,26 @@
 
                 <div class="glass-panel widget">
                     <div class="widget-header">
+                        <h3>Random Trivia</h3>
+                        <button id="refresh-trivia" class="refresh-btn">↻</button>
+                    </div>
+                    <div id="trivia-data">Loading question...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
                         <h3>Dog of the Day</h3>
                         <button id="refresh-dog" class="refresh-btn">↻</button>
                     </div>
                     <div id="dog-data" class="image-container">Loading...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Random Pokemon</h3>
+                        <button id="refresh-pokemon" class="refresh-btn">↻</button>
+                    </div>
+                    <div id="pokemon-data" class="image-container" style="text-align: center;">Loading...</div>
                 </div>
 
                 <div class="glass-panel widget">
