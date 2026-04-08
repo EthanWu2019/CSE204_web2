@@ -1,19 +1,63 @@
+// --- 1. Global Click & Toggles (Checklist, Profile, Spotify) ---
 const checklistBtn = document.getElementById('checklist-toggle');
 const checklistContent = document.getElementById('checklist-content');
+const profileBtn = document.getElementById('profile-toggle');
+const profileContent = document.getElementById('profile-content');
+const spotifyBtn = document.getElementById('spotify-btn');
+const spotifyOverlay = document.getElementById('spotify-overlay');
+const bttBtn = document.getElementById('btt-btn');
 
 checklistBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     checklistContent.classList.toggle('hidden');
     checklistBtn.classList.toggle('active');
+    profileContent.classList.add('hidden');
+    profileBtn.classList.remove('active');
+});
+
+profileBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    profileContent.classList.toggle('hidden');
+    profileBtn.classList.toggle('active');
+    checklistContent.classList.add('hidden');
+    checklistBtn.classList.remove('active');
+});
+
+spotifyBtn.addEventListener('click', () => {
+    spotifyOverlay.classList.remove('hidden');
 });
 
 document.addEventListener('click', (e) => {
+    // Hide Checklists
     if (!checklistContent.contains(e.target) && e.target !== checklistBtn) {
         checklistContent.classList.add('hidden');
         checklistBtn.classList.remove('active');
     }
+    // Hide Profile
+    if (!profileContent.contains(e.target) && e.target !== profileBtn) {
+        profileContent.classList.add('hidden');
+        profileBtn.classList.remove('active');
+    }
+    // Hide Spotify
+    if (e.target === spotifyOverlay) {
+        spotifyOverlay.classList.add('hidden');
+    }
 });
 
+// --- 2. Scroll Listener for Back to Top ---
+window.addEventListener('scroll', () => {
+    if (window.scrollY > window.innerHeight) {
+        bttBtn.classList.remove('hidden');
+    } else {
+        bttBtn.classList.add('hidden');
+    }
+});
+
+bttBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// --- 3. Clock & Date ---
 function updateTime() {
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, '0');
@@ -26,6 +70,7 @@ function updateTime() {
 setInterval(updateTime, 1000);
 updateTime();
 
+// --- 4. Google Search ---
 const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const searchDropdown = document.getElementById('search-dropdown');
@@ -73,6 +118,7 @@ searchForm.addEventListener('submit', (e) => {
     }
 });
 
+// --- 5. Bookmarks ---
 const bookmarksContainer = document.getElementById('bookmarks-container');
 const addBookmarkBtn = document.getElementById('add-bookmark-btn');
 const bookmarkForm = document.getElementById('bookmark-form');
@@ -91,7 +137,7 @@ function renderBookmarks() {
         const wrapper = document.createElement('div');
         wrapper.className = 'bookmark-item';
         wrapper.innerHTML = `
-            <a href="${bm.url}" class="glass-btn">${bm.name}</a>
+            <a href="${bm.url}" class="glass-btn small-btn">${bm.name}</a>
             <button class="delete-bm-btn" data-index="${index}">×</button>
         `;
         bookmarksContainer.appendChild(wrapper);
@@ -136,6 +182,7 @@ bmSaveBtn.addEventListener('click', () => {
 });
 renderBookmarks();
 
+// --- 6. Weather ---
 let weatherChartInstance = null;
 const cityInput = document.getElementById('city-input');
 const cityDropdown = document.getElementById('city-dropdown');
@@ -152,7 +199,7 @@ async function fetchWeatherByCoords(lat, lon, locationName) {
         document.getElementById('weather-current').innerHTML = `
             <div><strong>${locationName}</strong></div>
             <div>Temp: ${current.temperature_2m}°C</div>
-            <div>Humidity: ${current.relative_humidity_2m}%</div>
+            <div>Hum: ${current.relative_humidity_2m}%</div>
             <div>Wind: ${current.wind_speed_10m} km/h</div>
         `;
 
@@ -214,9 +261,7 @@ cityInput.addEventListener('input', (e) => {
     }, 400);
 });
 
-cityInput.addEventListener('blur', () => {
-    setTimeout(() => cityDropdown.classList.add('hidden'), 200);
-});
+cityInput.addEventListener('blur', () => { setTimeout(() => cityDropdown.classList.add('hidden'), 200); });
 
 if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
@@ -227,6 +272,7 @@ if (navigator.geolocation) {
     fetchWeatherByCoords(38.627, -90.199, "St. Louis (Default)");
 }
 
+// --- 7. Widgets Fetch Functions with Refresh Hooks ---
 async function fetchExchangeRate() {
     try {
         const res = await fetch('https://open.er-api.com/v6/latest/USD');
@@ -236,41 +282,65 @@ async function fetchExchangeRate() {
             <div style="margin-bottom: 5px;">1 USD = ${data.rates.EUR.toFixed(2)} <strong>EUR</strong></div>
             <div style="margin-bottom: 5px;">1 USD = ${data.rates.GBP.toFixed(2)} <strong>GBP</strong></div>
         `;
-    } catch (error) {
-        document.getElementById('exchange-data').innerHTML = `<span style="color:#ffcccc;">Exchange rates failed.</span>`;
-    }
+    } catch (error) { document.getElementById('exchange-data').innerHTML = `Error`; }
 }
 fetchExchangeRate();
 
-fetch('https://cse2004.com/api/quotes/random')
-    .then(r => r.json())
-    .then(data => {
-        document.getElementById('quote-data').innerHTML = `
-            <p style="font-style: italic; margin-bottom: 10px;">"${data.text}"</p>
-            <p style="text-align: right; font-weight: bold;">- ${data.author}</p>
-        `;
-    }).catch(() => document.getElementById('quote-data').innerHTML = 'Error');
+function fetchQuote() {
+    document.getElementById('quote-data').innerHTML = 'Loading...';
+    fetch('https://cse2004.com/api/quotes/random')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('quote-data').innerHTML = `
+                <p style="font-style: italic; margin-bottom: 10px;">"${data.text}"</p>
+                <p style="text-align: right; font-weight: bold; font-size: 0.9rem;">- ${data.author}</p>
+            `;
+        }).catch(() => document.getElementById('quote-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-quote').addEventListener('click', fetchQuote);
+fetchQuote();
+
+function fetchCatFact() {
+    document.getElementById('cat-data').innerHTML = 'Loading...';
+    fetch('https://catfact.ninja/fact')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('cat-data').innerHTML = `<p style="font-size: 0.95rem;">${data.fact}</p>`;
+        }).catch(() => document.getElementById('cat-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-cat').addEventListener('click', fetchCatFact);
+fetchCatFact();
+
+function fetchJoke() {
+    document.getElementById('joke-data').innerHTML = 'Loading...';
+    fetch('https://official-joke-api.appspot.com/random_joke')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('joke-data').innerHTML = `
+                <p style="margin-bottom: 8px; font-size: 0.95rem;"><strong>Q:</strong> ${data.setup}</p>
+                <p style="font-size: 0.95rem;"><strong>A:</strong> ${data.punchline}</p>
+            `;
+        }).catch(() => document.getElementById('joke-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-joke').addEventListener('click', fetchJoke);
+fetchJoke();
+
+function fetchAdvice() {
+    document.getElementById('advice-data').innerHTML = 'Loading...';
+    fetch('https://api.adviceslip.com/advice')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('advice-data').innerHTML = `<p style="font-style: italic; font-size: 0.95rem;">"${data.slip.advice}"</p>`;
+        }).catch(() => document.getElementById('advice-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-advice').addEventListener('click', fetchAdvice);
+fetchAdvice();
 
 fetch('https://dog.ceo/api/breeds/image/random')
     .then(r => r.json())
     .then(data => {
         document.getElementById('dog-data').innerHTML = `<img src="${data.message}" alt="Random Dog">`;
     }).catch(() => document.getElementById('dog-data').innerHTML = 'Error');
-
-fetch('https://catfact.ninja/fact')
-    .then(r => r.json())
-    .then(data => {
-        document.getElementById('cat-data').innerHTML = `<p>${data.fact}</p>`;
-    }).catch(() => document.getElementById('cat-data').innerHTML = 'Error');
-
-fetch('https://official-joke-api.appspot.com/random_joke')
-    .then(r => r.json())
-    .then(data => {
-        document.getElementById('joke-data').innerHTML = `
-            <p style="margin-bottom: 10px;"><strong>Q:</strong> ${data.setup}</p>
-            <p><strong>A:</strong> ${data.punchline}</p>
-        `;
-    }).catch(() => document.getElementById('joke-data').innerHTML = 'Error');
 
 document.getElementById('agify-btn').addEventListener('click', async () => {
     const name = document.getElementById('agify-input').value.trim();
@@ -280,9 +350,7 @@ document.getElementById('agify-btn').addEventListener('click', async () => {
         const res = await fetch(`https://api.agify.io?name=${encodeURIComponent(name)}`);
         const data = await res.json();
         document.getElementById('agify-data').innerHTML = `People named <strong>${data.name}</strong> are typically around <strong>${data.age}</strong> years old.`;
-    } catch (err) {
-        document.getElementById('agify-data').innerText = 'Error';
-    }
+    } catch (err) { document.getElementById('agify-data').innerText = 'Error'; }
 });
 
 async function fetchISS() {
@@ -290,23 +358,15 @@ async function fetchISS() {
         const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
         const data = await res.json();
         document.getElementById('iss-data').innerHTML = `
-            <p><strong>Latitude:</strong> ${data.latitude.toFixed(4)}</p>
-            <p><strong>Longitude:</strong> ${data.longitude.toFixed(4)}</p>
-            <p><strong>Velocity:</strong> ${Math.round(data.velocity)} km/h</p>
-            <p><strong>Altitude:</strong> ${Math.round(data.altitude)} km</p>
+            <p style="font-size: 0.9rem;"><strong>Lat:</strong> ${data.latitude.toFixed(4)}</p>
+            <p style="font-size: 0.9rem;"><strong>Lon:</strong> ${data.longitude.toFixed(4)}</p>
+            <p style="font-size: 0.9rem;"><strong>Vel:</strong> ${Math.round(data.velocity)} km/h</p>
+            <p style="font-size: 0.9rem;"><strong>Alt:</strong> ${Math.round(data.altitude)} km</p>
         `;
-    } catch (err) {
-        document.getElementById('iss-data').innerText = 'Error tracking ISS';
-    }
+    } catch (err) { document.getElementById('iss-data').innerText = 'Error tracking ISS'; }
 }
 fetchISS();
 setInterval(fetchISS, 10000);
-
-fetch('https://api.adviceslip.com/advice')
-    .then(r => r.json())
-    .then(data => {
-        document.getElementById('advice-data').innerHTML = `<p style="font-style: italic;">"${data.slip.advice}"</p>`;
-    }).catch(() => document.getElementById('advice-data').innerHTML = 'Error');
 
 document.getElementById('wolfram-btn').addEventListener('click', async () => {
     const query = document.getElementById('wolfram-input').value.trim();
@@ -316,7 +376,5 @@ document.getElementById('wolfram-btn').addEventListener('click', async () => {
         const res = await fetch(`https://cse2004.com/api/wolfram?i=${encodeURIComponent(query)}`);
         const text = await res.text();
         document.getElementById('wolfram-data').innerText = text || "No explicit answer found.";
-    } catch (err) {
-        document.getElementById('wolfram-data').innerText = 'Error contacting Wolfram.';
-    }
+    } catch (err) { document.getElementById('wolfram-data').innerText = 'Error contacting Wolfram.'; }
 });

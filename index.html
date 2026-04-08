@@ -42,6 +42,26 @@
         </div>
     </div>
 
+    <div class="profile-wrapper">
+        <button id="profile-toggle" class="glass-btn hover-trigger-right">Profile</button>
+        <div id="profile-content" class="glass-panel hidden">
+            <h3>Student Info</h3>
+            <p><strong>Name:</strong> Chengze Wu</p>
+            <p><strong>WashU ID:</strong> 528553</p>
+            <p><strong>Assignment:</strong> CSE 2004 Website 2</p>
+        </div>
+    </div>
+
+    <button id="spotify-btn" class="glass-circle-btn fixed-bottom-left">🎵</button>
+
+    <button id="btt-btn" class="glass-circle-btn fixed-bottom-right hidden">↑</button>
+
+    <div id="spotify-overlay" class="overlay-glass hidden">
+        <div id="spotify-container">
+            <iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=generator" width="70%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+        </div>
+    </div>
+
     <div class="main-container">
         
         <div class="top-section">
@@ -56,28 +76,33 @@
                         <input type="text" id="search-input" placeholder="Search Google..." autocomplete="off">
                         <div id="search-dropdown" class="glass-dropdown hidden"></div>
                     </div>
-                    <button type="submit">Search</button>
+                    <button type="submit" class="search-btn">Search</button>
                 </form>
             </div>
 
-            <div class="glass-panel bookmarks-widget">
+            <div class="bookmarks-widget">
                 <div class="bookmarks-header">
                     <div id="bookmarks-container"></div>
-                    <button id="add-bookmark-btn" class="glass-btn">+ Add Shortcut</button>
+                    <button id="add-bookmark-btn" class="glass-btn small-btn">+ Add Shortcut</button>
                 </div>
                 <div id="bookmark-form" class="hidden">
                     <input type="text" id="bm-name-input" placeholder="Site Name">
                     <input type="text" id="bm-url-input" placeholder="URL (https://...)">
-                    <button id="bm-save-btn" class="glass-btn">Save</button>
-                    <button id="bm-cancel-btn" class="glass-btn">Cancel</button>
+                    <button id="bm-save-btn" class="glass-btn small-btn">Save</button>
+                    <button id="bm-cancel-btn" class="glass-btn small-btn">Cancel</button>
                 </div>
+            </div>
+
+            <div class="scroll-indicator">
+                <p>Scroll Down</p>
+                <span>↓</span>
             </div>
         </div>
 
         <div class="widgets-section">
             <div class="widgets-container">
                 
-                <div class="glass-panel widget span-2" id="weather-widget">
+                <div class="glass-panel widget" id="weather-widget">
                     <div class="widget-header">
                         <h3>Weather</h3>
                         <div class="weather-search relative">
@@ -99,8 +124,35 @@
                 </div>
 
                 <div class="glass-panel widget">
-                    <h3>Random Quote</h3>
+                    <div class="widget-header">
+                        <h3>Random Quote</h3>
+                        <button id="refresh-quote" class="refresh-btn">↻</button>
+                    </div>
                     <div id="quote-data">Loading quote...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Cat Fact</h3>
+                        <button id="refresh-cat" class="refresh-btn">↻</button>
+                    </div>
+                    <div id="cat-data">Loading fact...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Daily Joke</h3>
+                        <button id="refresh-joke" class="refresh-btn">↻</button>
+                    </div>
+                    <div id="joke-data">Loading joke...</div>
+                </div>
+
+                <div class="glass-panel widget">
+                    <div class="widget-header">
+                        <h3>Life Advice</h3>
+                        <button id="refresh-advice" class="refresh-btn">↻</button>
+                    </div>
+                    <div id="advice-data">Loading advice...</div>
                 </div>
 
                 <div class="glass-panel widget">
@@ -109,20 +161,10 @@
                 </div>
 
                 <div class="glass-panel widget">
-                    <h3>Cat Fact</h3>
-                    <div id="cat-data">Loading fact...</div>
-                </div>
-
-                <div class="glass-panel widget">
-                    <h3>Daily Joke</h3>
-                    <div id="joke-data">Loading joke...</div>
-                </div>
-
-                <div class="glass-panel widget">
                     <h3>Name Age Guesser</h3>
                     <div class="inline-tool">
                         <input type="text" id="agify-input" placeholder="Type a name...">
-                        <button id="agify-btn" class="glass-btn">Guess</button>
+                        <button id="agify-btn" class="glass-btn small-btn">Guess</button>
                     </div>
                     <div id="agify-data" style="margin-top: 10px;">Waiting for input...</div>
                 </div>
@@ -133,15 +175,10 @@
                 </div>
 
                 <div class="glass-panel widget">
-                    <h3>Life Advice</h3>
-                    <div id="advice-data">Loading advice...</div>
-                </div>
-
-                <div class="glass-panel widget">
                     <h3>Wolfram Alpha</h3>
                     <div class="inline-tool">
                         <input type="text" id="wolfram-input" placeholder="Ask a question...">
-                        <button id="wolfram-btn" class="glass-btn">Ask</button>
+                        <button id="wolfram-btn" class="glass-btn small-btn">Ask</button>
                     </div>
                     <div id="wolfram-data" style="margin-top: 10px;">Waiting for query...</div>
                 </div>
