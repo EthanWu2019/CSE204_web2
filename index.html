@@ -22,7 +22,7 @@
         <div id="checklist-content" class="glass-panel hidden">
             <h3>Website #2 Requirements</h3>
             <ul>
-                <li><strong>Implementation (60 pts)</strong>
+                <li>Implementation (60 pts)
                     <ul>
                         <li>Clean, valid HTML/CSS/JS</li>
                         <li>Integrates at least one data API</li>
@@ -31,7 +31,7 @@
                         <li>Integrates at least three APIs in total</li>
                     </ul>
                 </li>
-                <li><strong>Subjective (40 pts)</strong>
+                <li>Subjective (40 pts)
                     <ul>
                         <li>Coherent Concept & Originality</li>
                         <li>Usability & Intuitive Interactions</li>
@@ -46,9 +46,9 @@
         <button id="profile-toggle" class="glass-btn hover-trigger-right">Profile</button>
         <div id="profile-content" class="glass-panel hidden">
             <h3>Student Info</h3>
-            <p><strong>Name:</strong> Chengze Wu</p>
-            <p><strong>WashU ID:</strong> 528553</p>
-            <p><strong>Assignment:</strong> CSE 2004 Website 2</p>
+            <p>Name: Chengze Wu</p>
+            <p>WashU ID: 528553</p>
+            <p>Assignment: CSE 2004 Website 2</p>
         </div>
     </div>
 
@@ -58,7 +58,7 @@
 
     <div id="spotify-overlay" class="overlay-glass hidden">
         <div id="spotify-container">
-            <iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=generator" width="70%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            <iframe data-testid="embed-iframe" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=generator" width="450" height="250" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
         </div>
     </div>
 
@@ -70,20 +70,18 @@
                 <p id="date">Loading date...</p>
             </div>
 
-            <div class="glass-panel search-widget">
+            <div class="search-widget">
                 <form id="search-form">
-                    <div class="search-input-wrapper">
-                        <input type="text" id="search-input" placeholder="Search Google..." autocomplete="off">
-                        <div id="search-dropdown" class="glass-dropdown hidden"></div>
-                    </div>
+                    <input type="text" id="search-input" placeholder="Search Google..." autocomplete="off">
                     <button type="submit" class="search-btn">Search</button>
+                    <div id="search-dropdown" class="glass-dropdown hidden"></div>
                 </form>
             </div>
 
             <div class="bookmarks-widget">
                 <div class="bookmarks-header">
                     <div id="bookmarks-container"></div>
-                    <button id="add-bookmark-btn" class="glass-btn small-btn">+ Add Shortcut</button>
+                    <button id="add-bookmark-btn" class="glass-btn small-btn add-btn-glass">+ Add Shortcut</button>
                 </div>
                 <div id="bookmark-form" class="hidden">
                     <input type="text" id="bm-name-input" placeholder="Site Name">
@@ -156,7 +154,10 @@
                 </div>
 
                 <div class="glass-panel widget">
-                    <h3>Dog of the Day</h3>
+                    <div class="widget-header">
+                        <h3>Dog of the Day</h3>
+                        <button id="refresh-dog" class="refresh-btn">↻</button>
+                    </div>
                     <div id="dog-data" class="image-container">Loading...</div>
                 </div>
 

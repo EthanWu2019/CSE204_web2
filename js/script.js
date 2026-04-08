@@ -1,4 +1,3 @@
-// --- 1. Global Click & Toggles (Checklist, Profile, Spotify) ---
 const checklistBtn = document.getElementById('checklist-toggle');
 const checklistContent = document.getElementById('checklist-content');
 const profileBtn = document.getElementById('profile-toggle');
@@ -25,28 +24,26 @@ profileBtn.addEventListener('click', (e) => {
 
 spotifyBtn.addEventListener('click', () => {
     spotifyOverlay.classList.remove('hidden');
+    document.body.classList.add('no-scroll');
 });
 
 document.addEventListener('click', (e) => {
-    // Hide Checklists
     if (!checklistContent.contains(e.target) && e.target !== checklistBtn) {
         checklistContent.classList.add('hidden');
         checklistBtn.classList.remove('active');
     }
-    // Hide Profile
     if (!profileContent.contains(e.target) && e.target !== profileBtn) {
         profileContent.classList.add('hidden');
         profileBtn.classList.remove('active');
     }
-    // Hide Spotify
     if (e.target === spotifyOverlay) {
         spotifyOverlay.classList.add('hidden');
+        document.body.classList.remove('no-scroll');
     }
 });
 
-// --- 2. Scroll Listener for Back to Top ---
 window.addEventListener('scroll', () => {
-    if (window.scrollY > window.innerHeight) {
+    if (window.scrollY > window.innerHeight * 0.5) {
         bttBtn.classList.remove('hidden');
     } else {
         bttBtn.classList.add('hidden');
@@ -57,7 +54,6 @@ bttBtn.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-// --- 3. Clock & Date ---
 function updateTime() {
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, '0');
@@ -70,30 +66,57 @@ function updateTime() {
 setInterval(updateTime, 1000);
 updateTime();
 
-// --- 4. Google Search ---
 const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const searchDropdown = document.getElementById('search-dropdown');
 
 function renderSearchHistory() {
-    const history = JSON.parse(localStorage.getItem('searchHistory')) || [];
+    let history = JSON.parse(localStorage.getItem('searchHistory')) || [];
     searchDropdown.innerHTML = '';
     
     if (history.length === 0) {
-        searchDropdown.innerHTML = '<div class="dropdown-item" style="opacity:0.5">No recent searches</div>';
+        searchDropdown.innerHTML = '<div class="dropdown-item" style="opacity:0.5; text-align:center;">No recent searches</div>';
         return;
     }
 
-    history.forEach(term => {
+    history.forEach((term, index) => {
         const item = document.createElement('div');
-        item.className = 'dropdown-item';
-        item.innerText = term;
-        item.addEventListener('mousedown', () => {
+        item.className = 'history-item-container';
+        
+        const textSpan = document.createElement('span');
+        textSpan.className = 'history-text';
+        textSpan.innerText = term;
+        
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-history-btn';
+        deleteBtn.innerText = '×';
+        
+        textSpan.addEventListener('mousedown', () => {
             searchInput.value = term;
             searchForm.dispatchEvent(new Event('submit'));
         });
+        
+        deleteBtn.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            history.splice(index, 1);
+            localStorage.setItem('searchHistory', JSON.stringify(history));
+            renderSearchHistory();
+        });
+        
+        item.appendChild(textSpan);
+        item.appendChild(deleteBtn);
         searchDropdown.appendChild(item);
     });
+
+    const clearBtn = document.createElement('div');
+    clearBtn.className = 'clear-all-btn';
+    clearBtn.innerText = 'Clear All History';
+    clearBtn.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        localStorage.setItem('searchHistory', JSON.stringify([]));
+        renderSearchHistory();
+    });
+    searchDropdown.appendChild(clearBtn);
 }
 
 searchInput.addEventListener('focus', () => {
@@ -118,7 +141,6 @@ searchForm.addEventListener('submit', (e) => {
     }
 });
 
-// --- 5. Bookmarks ---
 const bookmarksContainer = document.getElementById('bookmarks-container');
 const addBookmarkBtn = document.getElementById('add-bookmark-btn');
 const bookmarkForm = document.getElementById('bookmark-form');
@@ -182,7 +204,6 @@ bmSaveBtn.addEventListener('click', () => {
 });
 renderBookmarks();
 
-// --- 6. Weather ---
 let weatherChartInstance = null;
 const cityInput = document.getElementById('city-input');
 const cityDropdown = document.getElementById('city-dropdown');
@@ -190,23 +211,39 @@ let cityDebounce;
 
 async function fetchWeatherByCoords(lat, lon, locationName) {
     try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&past_days=1`;
         const res = await fetch(url);
         if (!res.ok) throw new Error("API Error");
         const data = await res.json();
         
         const current = data.current;
         document.getElementById('weather-current').innerHTML = `
-            <div><strong>${locationName}</strong></div>
+            <div>${locationName}</div>
             <div>Temp: ${current.temperature_2m}°C</div>
             <div>Hum: ${current.relative_humidity_2m}%</div>
             <div>Wind: ${current.wind_speed_10m} km/h</div>
         `;
 
         const daily = data.daily;
-        const labels = daily.time.slice(0, 5).map(dStr => new Date(dStr).getDate() + '/' + (new Date(dStr).getMonth()+1));
+        const targetDates = daily.time.slice(0, 5);
+        const maxTemps = daily.temperature_2m_max.slice(0, 5);
+        const minTemps = daily.temperature_2m_min.slice(0, 5);
+
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+
+        const labels = targetDates.map(dStr => {
+            const dateObj = new Date(dStr + 'T00:00:00');
+            const diffTime = dateObj - todayDate;
+            const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === -1) return 'Yesterday';
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Tomorrow';
+            return `${dateObj.getMonth() + 1}/${dateObj.getDate()}`;
+        });
         
-        renderWeatherChart(labels, daily.temperature_2m_max.slice(0, 5), daily.temperature_2m_min.slice(0, 5));
+        renderWeatherChart(labels, maxTemps, minTemps);
     } catch (error) {
         document.getElementById('weather-current').innerHTML = `<span style="color:#ffcccc;">Error fetching weather.</span>`;
     }
@@ -272,15 +309,14 @@ if (navigator.geolocation) {
     fetchWeatherByCoords(38.627, -90.199, "St. Louis (Default)");
 }
 
-// --- 7. Widgets Fetch Functions with Refresh Hooks ---
 async function fetchExchangeRate() {
     try {
         const res = await fetch('https://open.er-api.com/v6/latest/USD');
         const data = await res.json();
         document.getElementById('exchange-data').innerHTML = `
-            <div style="margin-bottom: 5px;">1 USD = ${data.rates.CNY.toFixed(2)} <strong>CNY</strong></div>
-            <div style="margin-bottom: 5px;">1 USD = ${data.rates.EUR.toFixed(2)} <strong>EUR</strong></div>
-            <div style="margin-bottom: 5px;">1 USD = ${data.rates.GBP.toFixed(2)} <strong>GBP</strong></div>
+            <div style="margin-bottom: 5px;">1 USD = ${data.rates.CNY.toFixed(2)} CNY</div>
+            <div style="margin-bottom: 5px;">1 USD = ${data.rates.EUR.toFixed(2)} EUR</div>
+            <div style="margin-bottom: 5px;">1 USD = ${data.rates.GBP.toFixed(2)} GBP</div>
         `;
     } catch (error) { document.getElementById('exchange-data').innerHTML = `Error`; }
 }
@@ -293,7 +329,7 @@ function fetchQuote() {
         .then(data => {
             document.getElementById('quote-data').innerHTML = `
                 <p style="font-style: italic; margin-bottom: 10px;">"${data.text}"</p>
-                <p style="text-align: right; font-weight: bold; font-size: 0.9rem;">- ${data.author}</p>
+                <p style="text-align: right; font-size: 0.9rem;">- ${data.author}</p>
             `;
         }).catch(() => document.getElementById('quote-data').innerHTML = 'Error');
 }
@@ -317,8 +353,8 @@ function fetchJoke() {
         .then(r => r.json())
         .then(data => {
             document.getElementById('joke-data').innerHTML = `
-                <p style="margin-bottom: 8px; font-size: 0.95rem;"><strong>Q:</strong> ${data.setup}</p>
-                <p style="font-size: 0.95rem;"><strong>A:</strong> ${data.punchline}</p>
+                <p style="margin-bottom: 8px; font-size: 0.95rem;">Q: ${data.setup}</p>
+                <p style="font-size: 0.95rem;">A: ${data.punchline}</p>
             `;
         }).catch(() => document.getElementById('joke-data').innerHTML = 'Error');
 }
@@ -336,11 +372,16 @@ function fetchAdvice() {
 document.getElementById('refresh-advice').addEventListener('click', fetchAdvice);
 fetchAdvice();
 
-fetch('https://dog.ceo/api/breeds/image/random')
-    .then(r => r.json())
-    .then(data => {
-        document.getElementById('dog-data').innerHTML = `<img src="${data.message}" alt="Random Dog">`;
-    }).catch(() => document.getElementById('dog-data').innerHTML = 'Error');
+function fetchDog() {
+    document.getElementById('dog-data').innerHTML = 'Loading...';
+    fetch('https://dog.ceo/api/breeds/image/random')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('dog-data').innerHTML = `<img src="${data.message}" alt="Random Dog">`;
+        }).catch(() => document.getElementById('dog-data').innerHTML = 'Error');
+}
+document.getElementById('refresh-dog').addEventListener('click', fetchDog);
+fetchDog();
 
 document.getElementById('agify-btn').addEventListener('click', async () => {
     const name = document.getElementById('agify-input').value.trim();
@@ -349,7 +390,7 @@ document.getElementById('agify-btn').addEventListener('click', async () => {
     try {
         const res = await fetch(`https://api.agify.io?name=${encodeURIComponent(name)}`);
         const data = await res.json();
-        document.getElementById('agify-data').innerHTML = `People named <strong>${data.name}</strong> are typically around <strong>${data.age}</strong> years old.`;
+        document.getElementById('agify-data').innerHTML = `People named ${data.name} are typically around ${data.age} years old.`;
     } catch (err) { document.getElementById('agify-data').innerText = 'Error'; }
 });
 
@@ -358,10 +399,10 @@ async function fetchISS() {
         const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
         const data = await res.json();
         document.getElementById('iss-data').innerHTML = `
-            <p style="font-size: 0.9rem;"><strong>Lat:</strong> ${data.latitude.toFixed(4)}</p>
-            <p style="font-size: 0.9rem;"><strong>Lon:</strong> ${data.longitude.toFixed(4)}</p>
-            <p style="font-size: 0.9rem;"><strong>Vel:</strong> ${Math.round(data.velocity)} km/h</p>
-            <p style="font-size: 0.9rem;"><strong>Alt:</strong> ${Math.round(data.altitude)} km</p>
+            <p style="font-size: 0.9rem;">Lat: ${data.latitude.toFixed(4)}</p>
+            <p style="font-size: 0.9rem;">Lon: ${data.longitude.toFixed(4)}</p>
+            <p style="font-size: 0.9rem;">Vel: ${Math.round(data.velocity)} km/h</p>
+            <p style="font-size: 0.9rem;">Alt: ${Math.round(data.altitude)} km</p>
         `;
     } catch (err) { document.getElementById('iss-data').innerText = 'Error tracking ISS'; }
 }
